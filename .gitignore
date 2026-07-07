@@ -1,0 +1,34 @@
+.DS_Store
+.idea
+*.log
+tmp/
+
+*.tern-port
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+.npm
+.eslintcache
+
+# makepkg build artifacts
+pkg/
+src/
+*.pkg.tar.*
+*.log
+
+# source tarballs/downloads
+*.tar.gz
+*.tar.xz
+*.tar.zst
+*.tar.bz2
+*.zip
+
+# makepkg signature/checksum leftovers
+*.sig
+*.asc
+
+# local build/test scratch
+*.orig
+*.rej
