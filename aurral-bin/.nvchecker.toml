@@ -1,0 +1,5 @@
+[aurral-bin]
+source = "git"
+git = "https://github.com/lklynet/aurral.git"
+prefix = "v"
+include_regex = 'v\d+\.\d+\.\d+'

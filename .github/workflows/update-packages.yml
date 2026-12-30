@@ -1,0 +1,100 @@
+name: Update packages
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: update-packages
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        run: echo "packages=$(ls */PKGBUILD | xargs -n1 dirname | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: list
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        package: ${{ fromJson(needs.list.outputs.packages) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PACKAGE: ${{ matrix.package }}
+      TERM: xterm
+      GIT_AUTHOR_DATE: "2000-01-01T00:00:00Z"
+      GIT_COMMITTER_DATE: "2000-01-01T00:00:00Z"
+    steps:
+      - name: Install tools
+        run: |
+          pacman -Syu --noconfirm --needed git devtools nvchecker pacman-contrib
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
+
+      - name: Check for a new version
+        id: check
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          build=/home/builder/$PACKAGE
+          rm -rf "$build"
+          cp -r "$PACKAGE" "$build"
+          chown -R builder:builder "$build"
+          cd "$build"
+          as_builder() { runuser -u builder -- env HOME=/home/builder "$@"; }
+          if grep -q '^pkgver()' PKGBUILD; then
+            as_builder makepkg --nobuild --syncdeps --noconfirm
+          elif [[ -f .nvchecker.toml ]]; then
+            as_builder pkgctl version upgrade
+          else
+            echo "::warning::$PACKAGE has no pkgver() or .nvchecker.toml, so it can't be updated"
+            exit 0
+          fi
+          as_builder makepkg --printsrcinfo > .SRCINFO
+          cp PKGBUILD .SRCINFO "$GITHUB_WORKSPACE/$PACKAGE/"
+          cd "$GITHUB_WORKSPACE"
+          if [[ -n $(git status --porcelain "$PACKAGE") ]]; then
+            git diff "$PACKAGE/PKGBUILD"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$PACKAGE is up to date"
+          fi
+
+      - name: Make sure it builds
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          cd "/home/builder/$PACKAGE"
+          runuser -u builder -- env HOME=/home/builder makepkg --cleanbuild --syncdeps --noconfirm
+
+      - name: Push the update
+        if: steps.check.outputs.changed == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
+          version=$(sed -n 's/^\tpkgver = //p' "$PACKAGE/.SRCINFO")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PACKAGE/PKGBUILD" "$PACKAGE/.SRCINFO"
+          git commit -m "Update $PACKAGE to $version"
+          git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$GITHUB_REF_NAME"
