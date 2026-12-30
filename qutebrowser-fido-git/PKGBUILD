@@ -1,5 +1,5 @@
 pkgname=qutebrowser-fido-git
-pkgver=3.7.0.r11.g677976c0a
+pkgver=3.7.0.r65.g528ecc9f9
 pkgrel=1
 pkgdesc="A keyboard-driven, vim-like browser based on PyQt (with FIDO2 pin PR)"
 arch=("any")
