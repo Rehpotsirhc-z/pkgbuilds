@@ -1,7 +1,7 @@
 # Maintainer: Aurral <noreply@aurral.org>
 
 pkgname=aurral-bin
-pkgver=3.5.2
+pkgver=3.6.0
 pkgrel=1
 pkgdesc='All-in-one self-hosted music discovery, library, and playback app'
 arch=('x86_64' 'aarch64')
@@ -45,11 +45,11 @@ _appimage="Aurral-${pkgver}-linux-${CARCH/aarch64/arm64}.AppImage"
 _asset_x86_64="Aurral-linux-x86_64.AppImage"
 _asset_aarch64="Aurral-linux-arm64.AppImage"
 source=("${pkgname}-${pkgver}-LICENSE::https://raw.githubusercontent.com/lklynet/aurral/v${pkgver}/LICENSE")
-sha256sums=('b03f802909023addf1f0890d57ef646f4f5c564e2c866d8c56359a93e948ce40') # upstream license
+sha256sums=('b03f802909023addf1f0890d57ef646f4f5c564e2c866d8c56359a93e948ce40')
+sha256sums_x86_64=('e8c299004ac880dd37fee7963faf5f939bea5a6242a91c62a73ab521f6e75ea9')
+sha256sums_aarch64=('1bb60f699e01b73318ec5d1a418e8749b3726eecab70a36dd9d2d69407f81bbd')
 source_x86_64=("Aurral-${pkgver}-linux-x86_64.AppImage::https://github.com/lklynet/aurral/releases/download/v${pkgver}/$_asset_x86_64")
-sha256sums_x86_64=('1ac1a68d173e373d1fff7d2cd28e64b85b141352783e5fb20e479b731542cfa4')
 source_aarch64=("Aurral-${pkgver}-linux-arm64.AppImage::https://github.com/lklynet/aurral/releases/download/v${pkgver}/$_asset_aarch64")
-sha256sums_aarch64=('d4880ad66d77ffe2aa03c8b0e27e7fe01af1242711916219c8cda766bc74e74c')
 
 prepare() {
   chmod +x "$srcdir/$_appimage"
